@@ -5,7 +5,7 @@ FROM php:8.5-fpm-alpine
 
 
 # ---------------------------------------------------------- Setup build options
-RUN printf '\n\n%s\n' '⚙️ [setup] Installing build dependencies #######################################'
+RUN printf '\n\n%s\n' '⚙️ [setup] Build options ##########################################################'
 ARG DOCKER_PHP_ENABLE_APCU="on"
 ARG DOCKER_PHP_ENABLE_BROTLI="on"
 ARG DOCKER_PHP_ENABLE_COMPOSER="on"

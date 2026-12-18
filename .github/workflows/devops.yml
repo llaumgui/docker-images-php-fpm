@@ -7,7 +7,7 @@ on:
 env:
   GHCR_REGISTRY: ghcr.io
   IMAGE_NAME: llaumgui/php
-  LATEST: '8.5'
+  LATEST: '8.6'
 permissions:
   security-events: write
   packages: write
