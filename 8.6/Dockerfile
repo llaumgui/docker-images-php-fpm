@@ -80,7 +80,7 @@ RUN apk add --update --no-cache --virtual .docker-php-global-dependancies \
         ldb \
         # Build dependencies for Zip \
         libzip-dev \
-        # Build dependancies for Pecl \
+        # Build dependancies for Pie \
         autoconf \
         g++ \
         make \
@@ -310,7 +310,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_XDEBUG}" != "off" ]; then \
           bash \
           git \
           linux-headers && \
-      pie install --no-interaction --no-cache xdebug/xdebug:3.6.0alpha1 && \
+      pie install --no-interaction --no-cache 'xdebug/xdebug:3.6.0alpha1' && \
       docker-php-ext-enable xdebug && \
       echo "xdebug.remote_enable=on" >> /usr/local/etc/php/conf.d/xdebug.ini && \
       echo "xdebug.remote_autostart=off" >> /usr/local/etc/php/conf.d/xdebug.ini && \

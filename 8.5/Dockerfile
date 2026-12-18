@@ -5,6 +5,7 @@ FROM php:8.5-fpm-alpine
 
 
 # ---------------------------------------------------------- Setup build options
+RUN printf '\n\n%s\n' '⚙️ [setup] Installing build dependencies #######################################'
 ARG DOCKER_PHP_ENABLE_APCU="on"
 ARG DOCKER_PHP_ENABLE_BROTLI="on"
 ARG DOCKER_PHP_ENABLE_COMPOSER="on"
@@ -40,6 +41,7 @@ RUN echo "With apcu support:          " ; if [ "${DOCKER_PHP_ENABLE_APCU}" = "on
 
 
 # --------------------------------------------------------- Install dependancies
+RUN printf '\n\n%s\n' '📦 [build] Installing dependencies #################################################'
 RUN apk add --update --no-cache \
         # Dependencies for gd \
         freetype-dev \
@@ -63,6 +65,7 @@ RUN apk add --update --no-cache \
 
 
 # --------------------------------------------------- Install build dependancies
+RUN printf '\n\n%s\n' '📦 [build] Installing build dependencies ###########################################'
 RUN apk add --update --no-cache --virtual .docker-php-global-dependancies \
         # Build dependency for gettext \
         gettext-dev \
@@ -77,7 +80,7 @@ RUN apk add --update --no-cache --virtual .docker-php-global-dependancies \
         ldb \
         # Build dependencies for Zip \
         libzip-dev \
-        # Build dependancies for Pecl \
+        # Build dependancies for Pie \
         autoconf \
         g++ \
         make \
@@ -88,6 +91,7 @@ RUN apk add --update --no-cache --virtual .docker-php-global-dependancies \
 
 
 # ------------------------------------------------------- Install php extensions
+RUN printf '\n\n%s\n' '🔧 [build] Compiling php extensions ################################################'
 RUN php -m && \
     docker-php-ext-configure bcmath --enable-bcmath && \
     docker-php-ext-configure gd --enable-gd --with-freetype --with-jpeg && \
@@ -111,15 +115,25 @@ RUN php -m && \
 
 
 # -------------------------------------------------- Install php-fpm-healthcheck
+RUN printf '\n\n%s\n' '📦 [build] Installing php-fpm-healthcheck ##########################################'
 RUN sed -i 's#^;pm.status_path = .*#pm.status_path = /status#g' /usr/local/etc/php-fpm.d/www.conf && \
-    wget  --progress=dot:giga -O /usr/local/bin/php-fpm-healthcheck https://raw.githubusercontent.com/renatomefi/php-fpm-healthcheck/master/php-fpm-healthcheck && \
+    wget  --progress=dot:giga -O /tmp/php-fpm-healthcheck https://raw.githubusercontent.com/renatomefi/php-fpm-healthcheck/master/php-fpm-healthcheck && \
+    mv /tmp/php-fpm-healthcheck /usr/local/bin/php-fpm-healthcheck && \
     chmod +x /usr/local/bin/php-fpm-healthcheck
+
+
+# -------------------------------------------------------------------------- pie
+RUN printf '\n\n%s\n' '📦 [build] Installing pie ##########################################################'
+RUN wget  --progress=dot:giga -O /tmp/pie.phar https://github.com/php/pie/releases/latest/download/pie.phar && \
+    mv /tmp/pie.phar /usr/local/bin/pie && \
+    chmod +x /usr/local/bin/pie
 
 
 # --------------------------------------------------- Conditionnal installations
 # Enable APCu
+RUN printf '\n\n%s\n' '🔧 [build] Compiling APCU with PIE #################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_APCU}" != "off" ]; then \
-      printf "\n" | pecl install apcu && \
+      pie install --no-interaction --no-cache 'apcu/apcu' && \
       docker-php-ext-enable apcu && \
       php -m; \
     else \
@@ -127,16 +141,9 @@ RUN if [ "${DOCKER_PHP_ENABLE_APCU}" != "off" ]; then \
     fi
 
 # Enable Brotli
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Brotli with PIE ###############################################'
 RUN if [ "${DOCKER_PHP_ENABLE_BROTLI}" != "off" ]; then \
-      cd /tmp && \
-      git clone --recursive --depth=1 https://github.com/kjdev/php-ext-brotli.git && \
-      cd php-ext-brotli && \
-      phpize && \
-      ./configure && \
-      make && \
-      make install && \
-      cd /tmp && \
-      rm -rf php-ext-brotli && \
+      pie install --no-interaction --no-cache 'kjdev/brotli' && \
       docker-php-ext-enable brotli && \
       php -m; \
     else \
@@ -144,6 +151,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_BROTLI}" != "off" ]; then \
     fi
 
 # Enable EXIF
+RUN printf '\n\n%s\n' '🔧 [build] Compiling EXIF ##########################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_EXIF}" != "off" ]; then \
       docker-php-ext-install exif && \
       docker-php-ext-enable exif && \
@@ -153,6 +161,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_EXIF}" != "off" ]; then \
     fi
 
 # Enable imagick
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Imagick with PIE ##############################################'
 RUN if [ "${DOCKER_PHP_ENABLE_IMAGICK}" != "off" ]; then \
       # Dependancy for imagick \
       apk add --update --no-cache \
@@ -162,7 +171,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_IMAGICK}" != "off" ]; then \
       # Build dependancy for imagick \
       apk add --update --no-cache --virtual .docker-php-imagick-dependancies \
           imagemagick-dev && \
-      printf "\n" | pecl install imagick && \
+      pie install --no-interaction --no-cache 'imagick/imagick' && \
       docker-php-ext-enable imagick && \
       apk del .docker-php-imagick-dependancies && \
       php -m; \
@@ -171,6 +180,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_IMAGICK}" != "off" ]; then \
     fi
 
 # Enable ffmpeg
+RUN printf '\n\n%s\n' '📦 [build] Installing FFMPEG #######################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_FFMPEG}" != "off" ]; then \
       apk add --update --no-cache \
           ffmpeg; \
@@ -179,6 +189,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_FFMPEG}" != "off" ]; then \
     fi
 
 # Enable LDAP
+RUN printf '\n\n%s\n' '🔧 [build] Compiling LDAP ##########################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_LDAP}" != "off" ]; then \
       # Dependancy for ldap \
       apk add --update --no-cache \
@@ -195,6 +206,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_LDAP}" != "off" ]; then \
     fi
 
 # Enable Memcached
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Memcached with PIE ##############################################'
 RUN if [ "${DOCKER_PHP_ENABLE_MEMCACHED}" != "off" ]; then \
       # Dependancy for ldap \
       apk add --update --no-cache \
@@ -205,7 +217,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_MEMCACHED}" != "off" ]; then \
           cyrus-sasl-dev \
           libevent-dev \
           libmemcached-dev && \
-      printf "\n" | pecl install memcached && \
+      pie install --no-interaction --no-cache 'php-memcached/php-memcached:dev-master' && \
       docker-php-ext-enable memcached && \
       apk del .docker-php-memcached-dependancies && \
       php -m; \
@@ -214,11 +226,12 @@ RUN if [ "${DOCKER_PHP_ENABLE_MEMCACHED}" != "off" ]; then \
     fi
 
 # Enable MongoDB
+RUN printf '\n\n%s\n' '🔧 [build] Compiling MongoDB #######################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_MONGODB}" != "off" ]; then \
       apk add --update --no-cache --virtual .docker-php-mongodb-dependancies \
           # Dependancies for MongoDB \
           heimdal-dev && \
-      printf "\n" | pecl install mongodb && \
+      pie install --no-interaction --no-cache 'mongodb/mongodb-extension' && \
       docker-php-ext-enable mongodb && \
       apk del .docker-php-mongodb-dependancies && \
       php -m; \
@@ -227,6 +240,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_MONGODB}" != "off" ]; then \
     fi
 
 # Enable MySQL
+RUN printf '\n\n%s\n' '🔧 [build] Compiling MySQL #########################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_MYSQL}" != "off" ]; then \
       apk add --update --no-cache --virtual .docker-php-mysql-dependancies \
           # Dependancy for mysql \
@@ -242,6 +256,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_MYSQL}" != "off" ]; then \
     fi
 
 # Enable PostgreSQL
+RUN printf '\n\n%s\n' '🔧 [build] Compiling PostgreSQL ####################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_POSTGRESQL}" != "off" ]; then \
       # Dependancy for PostgreSQL \
       apk add --update --no-cache \
@@ -261,8 +276,9 @@ RUN if [ "${DOCKER_PHP_ENABLE_POSTGRESQL}" != "off" ]; then \
     fi
 
 # Enable Redis
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Redis #########################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_REDIS}" != "off" ]; then \
-      printf "\n" | pecl install redis && \
+      pie install --no-interaction --no-cache 'phpredis/phpredis' && \
       docker-php-ext-enable redis && \
       php -m; \
     else \
@@ -270,14 +286,15 @@ RUN if [ "${DOCKER_PHP_ENABLE_REDIS}" != "off" ]; then \
     fi
 
 # Enable Symfony extensions
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Symfony #######################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_SYMFONY}" != "off" ]; then \
-      # Dependancy for PostgreSQL \
+      # Dependancy for Symfony \
       apk add --update --no-cache \
           yaml && \
       # Build dependancy for YAML \
       apk add --update --no-cache --virtual .docker-php-symfony-dependancies \
           yaml-dev && \
-      printf "\n" | pecl install yaml && \
+      pie install --no-interaction --no-cache 'pecl/yaml' && \
       docker-php-ext-enable yaml; \
       apk del .docker-php-symfony-dependancies && \
       php -m; \
@@ -286,15 +303,14 @@ RUN if [ "${DOCKER_PHP_ENABLE_SYMFONY}" != "off" ]; then \
     fi
 
 # Enable Xdebug
+RUN printf '\n\n%s\n' '🔧 [build] Compiling Xdebug ########################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_XDEBUG}" != "off" ]; then \
       # Build dependancy for XDebug \
       apk add --update --no-cache --virtual .docker-php-xdebug-dependancies \
           bash \
           git \
           linux-headers && \
-      git clone https://github.com/xdebug/xdebug.git && \
-      cd xdebug && \
-      ./rebuild.sh && \
+      pie install --no-interaction --no-cache 'xdebug/xdebug' && \
       docker-php-ext-enable xdebug && \
       echo "xdebug.remote_enable=on" >> /usr/local/etc/php/conf.d/xdebug.ini && \
       echo "xdebug.remote_autostart=off" >> /usr/local/etc/php/conf.d/xdebug.ini && \
@@ -308,6 +324,7 @@ RUN if [ "${DOCKER_PHP_ENABLE_XDEBUG}" != "off" ]; then \
 
 # --------------------------------------------- Conditionnal tools installations
 # Install composer.
+RUN printf '\n\n%s\n' '📦 [build] Installing Composer #####################################################'
 RUN if [ "${DOCKER_PHP_ENABLE_COMPOSER}" != "off" ]; then \
       EXPECTED_SIGNATURE=$(wget -q -O - https://composer.github.io/installer.sig) && \
       php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && \
@@ -329,8 +346,9 @@ RUN if [ "${DOCKER_PHP_ENABLE_COMPOSER}" != "off" ]; then \
 
 
 # ---------------------------------------------------------------- Configuration
+RUN printf '\n\n%s\n' '⚙️ [setup] Final configuration ####################################################'
 # My configuration.
-RUN sed -i "s/^;security.limit_extensions =.*/security.limit_extensions = .php .php8 .php85/g" /usr/local/etc/php-fpm.d/www.conf
+RUN sed -i "s/^;security.limit_extensions =.*/security.limit_extensions = .php .php8 .php86/g" /usr/local/etc/php-fpm.d/www.conf
 COPY php.d /usr/local/etc/php/conf.d
 COPY etc /usr/local/etc/php
 
