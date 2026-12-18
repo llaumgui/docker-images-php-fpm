@@ -9,7 +9,7 @@ currently being supported with security updates.
 | --------------| ------------------ |
 | 8.6           | :white_check_mark: |
 | 8.5           | :white_check_mark: |
-| 8.4           | :white_check_mark: |
+| 8.4           | :x:                |
 | 8.3           | :x:                |
 | 8.2           | :x:                |
 | 8.1           | :x:                |

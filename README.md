@@ -14,7 +14,6 @@ Available for:
 
 * PHP 8.6
 * PHP 8.5
-* PHP 8.4
 
 Usage:
 
